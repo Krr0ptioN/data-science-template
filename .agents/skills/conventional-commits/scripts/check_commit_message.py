@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import re
 import subprocess
 import sys
@@ -13,35 +12,55 @@ ALLOWED_TYPES = "feat|fix|docs|test|refactor|perf|build|ci|chore"
 SUBJECT = re.compile(rf"^(?:{ALLOWED_TYPES})(?:\([a-z][a-z0-9-]*\))?!?: [^\s].*$")
 SUBJECT_PARTS = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z][a-z0-9-]*)\))?!?: ")
 MAX_SUBJECT_LENGTH = 72
-TYPE_PATHS = {
-    "feat": ("src/**", "scripts/**", "notebooks/**"),
-    "fix": ("src/**", "scripts/**", "notebooks/**", "tests/**"),
-    "docs": ("*.md", "docs/**", "CITATION.cff", "LICENSE"),
-    "test": ("tests/**", "**/test_*.py", "**/*_test.py"),
-    "refactor": ("src/**", "scripts/**", "notebooks/**"),
-    "perf": ("src/**", "scripts/**", "notebooks/**"),
-    "build": ("pyproject.toml", "uv.lock", "*.toml", "*.yaml", "*.yml"),
-    "ci": (".github/**", ".githooks/**", "tests/**", ".agents/skills/**"),
-    "chore": (".*", "*.toml", "*.yaml", "*.yml"),
+TYPE_AREAS = {
+    "feat": {"application", "cli", "notebooks", "data"},
+    "fix": {"application", "cli", "notebooks", "tests", "data"},
+    "docs": {"docs", "skills", "citation"},
+    "test": {"tests"},
+    "refactor": {"application", "cli", "notebooks", "skills"},
+    "perf": {"application", "cli", "notebooks"},
+    "build": {"dependencies", "configuration"},
+    "ci": {"ci", "tests", "skills"},
+    "chore": {"configuration", "metadata"},
 }
-SCOPE_PATHS = {
-    "cli": ("scripts/**", "src/**"),
-    "notebooks": ("notebooks/**",),
-    "tests": ("tests/**", "**/test_*.py", "**/*_test.py"),
-    "docs": ("*.md", "docs/**"),
-    "data": ("data/**",),
-    "ci": (".github/**", ".githooks/**", "tests/**", ".agents/skills/**"),
-    "deps": ("pyproject.toml", "uv.lock"),
-    "skills": (".agents/skills/**",),
+SCOPE_AREAS = {
+    "cli": {"cli"},
+    "notebooks": {"notebooks"},
+    "tests": {"tests"},
+    "docs": {"docs"},
+    "data": {"data"},
+    "ci": {"ci"},
+    "deps": {"dependencies"},
+    "skills": {"skills"},
 }
 
 
-def matches_any(path: str, patterns: tuple[str, ...]) -> bool:
-    return any(
-        fnmatch.fnmatchcase(path, pattern)
-        or (pattern.endswith("/**") and path.startswith(pattern[:-2]))
-        for pattern in patterns
-    )
+def classify_path(path: str) -> str:
+    parts = Path(path).parts
+    name = parts[-1]
+    if parts[0] == "src":
+        return "application"
+    if parts[0] == "scripts":
+        return "cli"
+    if parts[0] == "notebooks":
+        return "notebooks"
+    if parts[0] == "tests" or name.startswith("test_") or name.endswith("_test.py"):
+        return "tests"
+    if parts[0] == "docs" or name.endswith(".md"):
+        return "docs"
+    if parts[0] == "data":
+        return "data"
+    if parts[0] in {".github", ".githooks"}:
+        return "ci"
+    if parts[:2] == (".agents", "skills"):
+        return "skills"
+    if name in {"pyproject.toml", "uv.lock"}:
+        return "dependencies"
+    if name in {"CITATION.cff", "LICENSE"}:
+        return "citation"
+    if name.startswith(".") or name.endswith((".toml", ".yaml", ".yml")):
+        return "configuration"
+    return "metadata"
 
 
 def changed_paths() -> list[str]:
@@ -70,11 +89,16 @@ def validate_message(message: str, paths: list[str] | None = None) -> str | None
         assert match is not None
         commit_type = match.group("type")
         scope = match.group("scope")
-        unmatched = [path for path in paths if not matches_any(path, TYPE_PATHS[commit_type])]
+        categorized = {path: classify_path(path) for path in paths}
+        unmatched = [
+            path for path, area in categorized.items() if area not in TYPE_AREAS[commit_type]
+        ]
         if unmatched:
             return f"Type '{commit_type}' does not fit changed paths: " + ", ".join(unmatched[:5])
-        if scope and scope in SCOPE_PATHS:
-            out_of_scope = [path for path in paths if not matches_any(path, SCOPE_PATHS[scope])]
+        if scope and scope in SCOPE_AREAS:
+            out_of_scope = [
+                path for path, area in categorized.items() if area not in SCOPE_AREAS[scope]
+            ]
             if out_of_scope:
                 return f"Scope '{scope}' does not cover changed paths: " + ", ".join(
                     out_of_scope[:5]
