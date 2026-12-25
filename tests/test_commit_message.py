@@ -37,3 +37,20 @@ def test_accepts_conventional_commits(message: str) -> None:
 )
 def test_rejects_invalid_commits(message: str) -> None:
     assert MODULE.validate_message(message) is not None
+
+
+def test_checks_commit_type_against_changed_paths() -> None:
+    assert MODULE.validate_message("feat(cli): add command", ["scripts/new_notebook.py"]) is None
+    assert MODULE.validate_message("docs: update guide", ["README.md"]) is None
+    error = MODULE.validate_message("docs: update guide", ["src/data_science_template/core.py"])
+    assert error is not None and "does not fit" in error
+
+
+def test_checks_known_scope_against_changed_paths() -> None:
+    assert MODULE.validate_message("fix(notebooks): repair EDA", ["notebooks/01_eda.py"]) is None
+    error = MODULE.validate_message("fix(notebooks): repair EDA", ["src/core.py"])
+    assert error is not None and "Scope 'notebooks'" in error
+
+
+def test_allows_unknown_scope_for_team_defined_areas() -> None:
+    assert MODULE.validate_message("feat(analysis): add result", ["src/core.py"]) is None

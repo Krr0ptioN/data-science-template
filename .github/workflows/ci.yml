@@ -2,16 +2,85 @@ name: CI
 
 on:
   push:
+    paths:
+      - ".github/workflows/ci.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".agents/skills/**"
+      - ".githooks/**"
+      - "notebooks/.template/**"
+      - "!docs/**"
+      - "!data/**"
+      - "!artifacts/**"
   pull_request:
+    paths:
+      - ".github/workflows/ci.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".agents/skills/**"
+      - ".githooks/**"
+      - "notebooks/.template/**"
+      - "!docs/**"
+      - "!data/**"
+      - "!artifacts/**"
+  workflow_dispatch:
 
 jobs:
-  checks:
+  lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
       - run: uv sync --locked
-      - run: uv run --locked ruff check . .agents/skills/conventional-commits/scripts
-      - run: uv run --locked ruff format --check . .agents/skills/conventional-commits/scripts
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+      - run: uv sync --locked
       - run: uv run --locked pytest -q
-      - run: uv run --locked marimo export html --no-sandbox notebooks/.template/01_exploratory_data_analysis.py -o /tmp/eda.html
+
+  notebooks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+      - run: uv sync --locked --extra boosting
+      - run: uv run --locked --extra boosting marimo export html --no-sandbox notebooks/.template/01_exploratory_data_analysis.py -o /tmp/eda.html
+      - run: uv run --locked --extra boosting marimo export html --no-sandbox notebooks/.template/10_gradient_boosting.py -o /tmp/boosting.html
