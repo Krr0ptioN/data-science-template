@@ -6,6 +6,7 @@ import argparse
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ALLOWED_TYPES = "feat|fix|docs|test|refactor|perf|build|ci|chore"
@@ -17,7 +18,7 @@ TYPE_AREAS = {
     "fix": {"application", "cli", "notebooks", "tests", "data"},
     "docs": {"docs", "skills", "citation"},
     "test": {"tests"},
-    "refactor": {"application", "cli", "notebooks", "skills"},
+    "refactor": {"application", "cli", "notebooks", "skills", "tests"},
     "perf": {"application", "cli", "notebooks"},
     "build": {"dependencies", "configuration"},
     "ci": {"ci", "tests", "skills"},
@@ -35,31 +36,44 @@ SCOPE_AREAS = {
 }
 
 
+@dataclass(frozen=True)
+class PathRule:
+    area: str
+    directories: tuple[str, ...] = ()
+    root_files: tuple[str, ...] = ()
+    suffixes: tuple[str, ...] = ()
+    name_prefixes: tuple[str, ...] = ()
+
+
+PATH_RULES = (
+    PathRule("tests", directories=("tests",), suffixes=("_test.py",), name_prefixes=("test_",)),
+    PathRule("application", directories=("src",)),
+    PathRule("cli", directories=("scripts",)),
+    PathRule("notebooks", directories=("notebooks",)),
+    PathRule("docs", directories=("docs",), suffixes=(".md",)),
+    PathRule("data", directories=("data",)),
+    PathRule("ci", directories=(".github", ".githooks")),
+    PathRule("skills", directories=(".agents/skills",)),
+    PathRule("dependencies", root_files=("pyproject.toml", "uv.lock")),
+    PathRule("citation", root_files=("CITATION.cff", "LICENSE")),
+    PathRule("configuration", suffixes=(".toml", ".yaml", ".yml"), name_prefixes=(".",)),
+    PathRule("docs", root_files=("README.md", "CONTRIBUTING.md", "CHANGELOG.md")),
+)
+
+
 def classify_path(path: str) -> str:
-    parts = Path(path).parts
-    name = parts[-1]
-    if parts[0] == "src":
-        return "application"
-    if parts[0] == "scripts":
-        return "cli"
-    if parts[0] == "notebooks":
-        return "notebooks"
-    if parts[0] == "tests" or name.startswith("test_") or name.endswith("_test.py"):
-        return "tests"
-    if parts[0] == "docs" or name.endswith(".md"):
-        return "docs"
-    if parts[0] == "data":
-        return "data"
-    if parts[0] in {".github", ".githooks"}:
-        return "ci"
-    if parts[:2] == (".agents", "skills"):
-        return "skills"
-    if name in {"pyproject.toml", "uv.lock"}:
-        return "dependencies"
-    if name in {"CITATION.cff", "LICENSE"}:
-        return "citation"
-    if name.startswith(".") or name.endswith((".toml", ".yaml", ".yml")):
-        return "configuration"
+    normalized = path.replace("\\", "/").strip("/")
+    name = normalized.rsplit("/", maxsplit=1)[-1]
+    for rule in PATH_RULES:
+        under_directory = any(
+            normalized == directory or normalized.startswith(f"{directory}/")
+            for directory in rule.directories
+        )
+        matches_root_file = "/" not in normalized and name in rule.root_files
+        matches_name = name.startswith(rule.name_prefixes) if rule.name_prefixes else False
+        matches_suffix = name.endswith(rule.suffixes) if rule.suffixes else False
+        if under_directory or matches_root_file or matches_name or matches_suffix:
+            return rule.area
     return "metadata"
 
 
