@@ -1,0 +1,48 @@
+[project]
+name = "data-science-template"
+version = "0.1.0"
+description = "Reproducible data science research project template"
+readme = "README.md"
+authors = [{ name = "Mardin", email = "54506351+Krr0ptioN@users.noreply.github.com" }]
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "duckdb>=1.4",
+    "marimo>=0.17",
+    "matplotlib>=3.10",
+    "numpy>=2.2",
+    "pandas>=2.2",
+    "patito>=0.8",
+    "plotly>=6.0",
+    "polars>=1.30",
+    "pyarrow>=20.0",
+    "rich>=14.0",
+    "scikit-learn>=1.7",
+    "scipy>=1.15",
+    "seaborn>=0.13",
+    "statsmodels>=0.14",
+    "sympy>=1.13",
+]
+
+[project.optional-dependencies]
+boosting = ["xgboost>=3.0"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.12"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.py" = ["B018", "E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,21 @@
+# Agent guidance for research projects
+
+## Before analysis
+
+- Read `README.md`, `docs/reproducibility.md`, and the relevant dataset entry in `docs/data-dictionary.md`.
+- Create study notebooks with `uv run python scripts/new_notebook.py`; keep `notebooks/.template/` as reusable source templates.
+- State the research question, outcome, unit of observation, and planned analysis. Label exploratory findings as exploratory.
+- Preserve `data/raw/`; write transformations to `data/interim/` or `data/processed/` with reproducible code.
+
+## During work
+
+- Prefer Polars for tabular transformations, DuckDB for SQL over files/tables, Plotly for interactive plots, and Marimo for reactive notebooks. Use Patito when an explicit table schema is valuable.
+- Move repeated or consequential logic from notebooks to `src/data_science_template/` and add focused tests.
+- Record sources, dataset hashes, exclusions, seeds, model splits, results, failed attempts, and decisions in `docs/research-log.md`.
+- Never invent citations, empirical results, or data provenance. Keep secrets and restricted data out of Git.
+
+## Before reporting
+
+- Run `uv run ruff check .`, `uv run ruff format --check .`, and `uv run pytest`.
+- Explain assumptions, uncertainty, limitations, and whether a result is exploratory or confirmatory.
+- For reusable methods, cite the original source and update `CITATION.cff` for a derived published project.
