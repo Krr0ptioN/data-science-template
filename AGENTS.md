@@ -36,3 +36,4 @@ Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.
 - Use a scope such as `notebooks`, `data`, `cli`, or `docs` when it clarifies the affected area. Keep the subject concise and describe one coherent change per commit.
 - Mark incompatible changes with `!` after the type/scope or a `BREAKING CHANGE: <explanation>` footer. Explain migration steps in the body.
 - Include relevant validation in the body for code changes. Do not claim tests ran unless they did.
+- Enable the `conventional-commits` skill's `commit-msg` check once after cloning with `python3 .agents/skills/conventional-commits/scripts/check_commit_message.py --install`. The hook validates type, optional scope and breaking marker, subject length, and body separation. Keep the prose rules above for intent that cannot be checked mechanically.

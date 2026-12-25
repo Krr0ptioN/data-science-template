@@ -6,6 +6,7 @@ A GitHub template for reproducible, notebook-led research with [uv](https://docs
 
 1. Select **Use this template** on GitHub, then rename the project and update `pyproject.toml`, `CITATION.cff`, and the license holder.
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync`.
+   Enable commit-message validation with `python3 .agents/skills/conventional-commits/scripts/check_commit_message.py --install`.
 3. Record the question and protocol in `docs/research-log.md`, and document datasets in `docs/data-dictionary.md`.
 4. Run `uv run python scripts/new_notebook.py` and select one of the twelve templates in `notebooks/.template/`. See `notebooks/README.md` for the catalog. Install the optional XGBoost example with `uv sync --extra boosting`.
 5. Edit the generated file with `uv run marimo edit notebooks/01_your-slug.py`. Run `uv run marimo run notebooks/01_your-slug.py` for a presentation, or export it to `artifacts/` for a static report.
